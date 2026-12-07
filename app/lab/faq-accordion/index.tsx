@@ -21,42 +21,33 @@ const ITEMS = [
   },
 ] as const;
 
-export default function FaqAccordionLab() {
-  const base = useId().replace(/:/g, "");
-  const titleId = `${base}-title`;
+export default function Lab() {
+  const titleId = useId();
   const [open, setOpen] = useState<number | null>(null);
-
-  const onToggle = (index: number) => {
-    setOpen((prev) => (prev === index ? null : index));
-  };
+  const toggle = (i: number) => setOpen((prev) => (prev === i ? null : i));
 
   return (
-    <section data-lab="faq-accordion" aria-labelledby={titleId} className="lab-faq">
+    <section data-lab="faq-accordion" aria-labelledby={titleId}>
       <h2 id={titleId}>How the showcase works</h2>
-      <div className="lab-faq-card">
+      <div className="lab-wrap">
         {ITEMS.map((item, i) => {
-          const panelId = `${base}-panel-${i}`;
+          const panelId = `${titleId}-p${i}`;
           const expanded = open === i;
           return (
-            <div key={item.q} className="lab-faq-row">
+            <div key={item.q} className="lab-item">
               <button
                 type="button"
-                className="lab-faq-trigger"
+                className="lab-btn"
                 aria-expanded={expanded}
                 aria-controls={panelId}
-                onClick={() => onToggle(i)}
+                onClick={() => toggle(i)}
               >
-                <span className="lab-faq-question">{item.q}</span>
-                <span className="lab-faq-glyph" aria-hidden="true">
+                <span className="lab-q">{item.q}</span>
+                <span className="lab-sign" aria-hidden="true">
                   {expanded ? "−" : "+"}
                 </span>
               </button>
-              <div
-                id={panelId}
-                role="region"
-                className="lab-faq-answer"
-                hidden={!expanded}
-              >
+              <div id={panelId} role="region" className="lab-panel" hidden={!expanded}>
                 <p>{item.a}</p>
               </div>
             </div>
@@ -64,19 +55,27 @@ export default function FaqAccordionLab() {
         })}
       </div>
       <style>{`
-        .lab-faq { width: min(720px, 100%); margin: 8px auto 56px; color: var(--mist, #f2efe6); }
-        .lab-faq h2 { margin: 0 0 20px; font-family: var(--serif); font-weight: 400; font-size: 30px; line-height: 1.2; color: var(--mist, #f2efe6); }
-        .lab-faq-card { border: 1px solid rgba(176, 203, 188, 0.28); border-radius: 16px; padding: 8px 24px 16px; background: rgba(18, 26, 22, 0.35); }
-        .lab-faq-row + .lab-faq-row { border-top: 1px solid rgba(176, 203, 188, 0.2); }
-        .lab-faq-trigger { display: flex; align-items: flex-start; gap: 16px; width: 100%; margin: 0; padding: 16px 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-        .lab-faq-trigger:focus-visible { outline: 2px solid var(--sage); outline-offset: 2px; border-radius: 4px; }
-        .lab-faq-question { flex: 1; font-family: var(--sans); font-size: 16px; font-weight: 500; line-height: 1.45; }
-        .lab-faq-glyph { flex-shrink: 0; width: 1.5em; font-size: 20px; line-height: 1.2; text-align: center; color: var(--sage); }
-        .lab-faq-answer { padding: 0 0 16px 0; }
-        .lab-faq-answer p { margin: 0; font-family: var(--sans); font-size: 15px; line-height: 1.55; color: #e8eee9; }
+        [data-lab="faq-accordion"] { width: min(720px, 100%); margin: 8px auto 56px; color: var(--mist, #E8EEE9); }
+        [data-lab="faq-accordion"] .lab-wrap {
+          border: 1px solid rgba(176, 203, 188, 0.28); border-radius: 16px; padding: 8px 24px 16px; background: rgba(18, 26, 22, 0.35);
+        }
+        [data-lab="faq-accordion"] .lab-item { border-bottom: 1px solid rgba(176, 203, 188, 0.18); }
+        [data-lab="faq-accordion"] .lab-item:last-child { border-bottom: none; }
+        [data-lab="faq-accordion"] .lab-btn {
+          width: 100%; display: flex; align-items: flex-start; gap: 16px; padding: 16px 0; margin: 0; border: none; background: transparent;
+          color: inherit; font: inherit; text-align: left; cursor: pointer;
+        }
+        [data-lab="faq-accordion"] .lab-btn:focus-visible { outline: 2px solid var(--sage, #B0CBBC); outline-offset: 4px; border-radius: 4px; }
+        [data-lab="faq-accordion"] .lab-q { flex: 1; font-family: var(--sans); font-weight: 500; font-size: 1rem; line-height: 1.4; }
+        [data-lab="faq-accordion"] .lab-sign {
+          flex-shrink: 0; width: 1.5rem; text-align: center; font-size: 1.25rem; line-height: 1.4; color: var(--sage, #B0CBBC);
+        }
+        [data-lab="faq-accordion"] .lab-panel { padding: 0 0 16px; }
+        [data-lab="faq-accordion"] .lab-panel[hidden] { display: none; }
+        [data-lab="faq-accordion"] .lab-panel p { margin: 0; font-family: var(--sans); font-size: 0.95rem; line-height: 1.55; color: #F2EFE6; opacity: 0.92; }
         @media (prefers-reduced-motion: no-preference) {
-          .lab-faq-glyph { transition: transform 0.15s ease; }
-          .lab-faq-trigger[aria-expanded="true"] .lab-faq-glyph { transform: scale(1.05); }
+          [data-lab="faq-accordion"] .lab-panel { animation: lab-fade 0.2s ease; }
+          @keyframes lab-fade { from { opacity: 0; } to { opacity: 1; } }
         }
       `}</style>
     </section>

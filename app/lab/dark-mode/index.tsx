@@ -10,14 +10,14 @@ function syncTheme(dark: boolean) {
   const el = document.documentElement;
   if (dark) el.removeAttribute("data-theme");
   else el.dataset.theme = "light";
-  for (const img of document.querySelectorAll<HTMLImageElement>(MARK_SEL)) {
+  Array.from(document.querySelectorAll<HTMLImageElement>(MARK_SEL)).forEach((img) => {
     const def = img.getAttribute("data-ab-mark-default");
     if (!def) {
       img.setAttribute("data-ab-mark-default", img.getAttribute("src") || "");
     }
     const base = img.getAttribute("data-ab-mark-default") || "";
     img.src = dark ? base : LIGHT_MARK;
-  }
+  });
 }
 
 const css = `

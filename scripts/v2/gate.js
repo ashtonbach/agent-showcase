@@ -138,7 +138,9 @@ if (files.includes("app/page.tsx")) {
   // 10/20 2:18 AM CT: page.tsx changes only in the Lab slot lines, in every mode. An Extra import or render is an "other line".
   const LB = "Lab", impRe = new RegExp(`^import ${LB} from "\\./lab/[a-z0-9-]+";$`), renRe = new RegExp(`^\\s*<${LB} \\/>\\s*$`);
   const strip = (t) => t.split("\n").filter((l) => !impRe.test(l) && !renRe.test(l))
-    .map((l) => l.replace(/^(\s*)<Lab \/>\s*(\{\/\* lab:slot \*\/\})$/, "$1$2")).join("\n");
+    .map((l) => l.replace(/^(\s*)<Lab \/>\s*(\{\/\* lab:slot \*\/\})$/, "$1$2")).join("\n").replace(/\s+$/, "");
+  // Trailing whitespace at the very end of the file (a missing or extra final newline) is not a code change: an editor that
+  // drops the final newline must not fail the allowlist (testimonial-card 12/11: "other lines changed" on a one-line swap).
   // 10/20 (#234): a run may REMOVE a leftover build-on-top Extra (import + render) from page.tsx, never add one: the Extra lines
   // are dropped from the base side only, so any Extra still in (or added to) the head is an "other line" and fails as before.
   const exRe = /^import Extra\w* from "\.\/lab\/[a-z0-9-]+";$|^\s*<Extra\w* \/>\s*$/;

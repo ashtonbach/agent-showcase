@@ -189,6 +189,35 @@ const tests = {
     assert.strictEqual(runGate("custom-1792280000", "base", "HEAD").exitCode, 1, "custom run may not add artwork");
   },
 
+  "PASS: page.tsx loses only its final newline"() {
+    setupTestWorkspace();
+    const base = 'import Lab from "./lab/other-feature";\nexport default function Page() {\n  return (\n    <div>\n      <Lab /> {/* lab:slot */}\n    </div>\n  );\n}\n';
+    fs.writeFileSync(path.join(testDir, "app", "page.tsx"), base); git("add", "."); git("commit", "-qm", "main page"); git("branch", "-f", "base");
+    const d = path.join(testDir, "app", "lab", "test-feature");
+    fs.mkdirSync(d, { recursive: true });
+    fs.writeFileSync(path.join(d, "index.tsx"), 'export default function() { return <section><h2>Hi</h2></section>; }');
+    fs.writeFileSync(path.join(testDir, "app", "page.tsx"), base.replace("other-feature", "test-feature").replace(/\n$/, ""));
+    fs.writeFileSync(path.join(testDir, "app", "lab", "current.json"), '{"slug":"test-feature"}');
+    git("add", "."); git("commit", "-qm", "feature, no final newline");
+    const result = runGate("test-feature", "base", "HEAD");
+    assert.strictEqual(result.exitCode, 0, "a missing final newline in page.tsx must not fail the allowlist: " + result.output);
+  },
+
+  "FAIL: page.tsx loses its final newline AND changes another line"() {
+    setupTestWorkspace();
+    const base = 'import Lab from "./lab/other-feature";\nexport default function Page() {\n  return (\n    <div>\n      <Lab /> {/* lab:slot */}\n    </div>\n  );\n}\n';
+    fs.writeFileSync(path.join(testDir, "app", "page.tsx"), base); git("add", "."); git("commit", "-qm", "main page"); git("branch", "-f", "base");
+    const d = path.join(testDir, "app", "lab", "test-feature");
+    fs.mkdirSync(d, { recursive: true });
+    fs.writeFileSync(path.join(d, "index.tsx"), 'export default function() { return <section><h2>Hi</h2></section>; }');
+    fs.writeFileSync(path.join(testDir, "app", "page.tsx"), base.replace("other-feature", "test-feature").replace("<div>", "<main>").replace("</div>", "</main>").replace(/\n$/, ""));
+    fs.writeFileSync(path.join(testDir, "app", "lab", "current.json"), '{"slug":"test-feature"}');
+    git("add", "."); git("commit", "-qm", "feature, other line changed");
+    const result = runGate("test-feature", "base", "HEAD");
+    assert.strictEqual(result.exitCode, 1, "another changed page.tsx line must still fail");
+    assert.match(result.output, /other lines changed/, result.output);
+  },
+
   "PASS: normal run removes a leftover Extra import and render"() {
     setupTestWorkspace();
     const pg = (extra) => 'import Lab from "./lab/test-feature";\n' + (extra ? 'import Extra from "./lab/custom-1792280000";\n' : '') + 'export default function Page() {\n  return (\n    <div>\n' + (extra ? '      <Extra />\n' : '') + '      <Lab /> {/* lab:slot */}\n    </div>\n  );\n}\n';

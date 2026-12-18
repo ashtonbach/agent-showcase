@@ -38,15 +38,15 @@ const sheet = [
 const originals = new WeakMap<HTMLImageElement, string>();
 const tinted = new WeakMap<HTMLImageElement, string>();
 
-function rasterizeMark(node: HTMLImageElement): string | undefined {
+function rasterizeMark(node: HTMLImageElement): string | null {
   const w = node.naturalWidth;
   const h = node.naturalHeight;
-  if (!w || !h) return undefined;
+  if (!w || !h) return null;
   const pad = document.createElement("canvas");
   pad.width = w;
   pad.height = h;
   const ctx = pad.getContext("2d");
-  if (!ctx) return undefined;
+  if (!ctx) return null;
   ctx.drawImage(node, 0, 0, w, h);
   const pixels = ctx.getImageData(0, 0, w, h);
   const d = pixels.data;

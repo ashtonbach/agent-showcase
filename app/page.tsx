@@ -1,5 +1,5 @@
-import Lab from "./lab/dark-mode";
 import { readDemoKey, demoTitle } from "./demo-name";
+import Lab from "./lab/tabs";
 const demoKey = readDemoKey();
 const demoName = demoTitle();
 export default function Page() {

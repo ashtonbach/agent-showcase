@@ -1,98 +1,100 @@
 "use client";
+import { useEffect, useRef, useState } from "react";
 
-import { useEffect, useId, useRef, useState } from "react";
-
-/* Example price points for layout only; not sold on this site. */
+/* Example plan prices — illustrative only, not live billing. */
 const TIERS = [
   {
-    name: "Seedling",
-    price: 12,
-    bullets: ["One active project", "Community forum access", "Monthly usage summary"],
+    name: "Starter",
+    price: "$12",
+    bullets: ["Up to 3 projects", "Email support", "5 GB storage"],
   },
   {
-    name: "Canopy",
-    price: 29,
-    bullets: ["Five active projects", "Priority email support", "Three collaborator seats"],
+    name: "Growth",
+    price: "$28",
+    bullets: ["Unlimited projects", "Priority support", "50 GB storage"],
+    best: true,
   },
   {
-    name: "Grove",
-    price: 59,
-    bullets: ["Unlimited projects", "Dedicated success liaison", "Exportable audit history"],
+    name: "Studio",
+    price: "$56",
+    bullets: ["Team workspaces", "Phone support", "200 GB storage"],
   },
 ] as const;
 
-function HeaderArt() {
-  const [ok, setOk] = useState(true);
-  const ref = useRef<HTMLImageElement>(null);
-  useEffect(() => {
-    const img = ref.current;
-    if (img?.complete && img.naturalWidth === 0) setOk(false);
-  }, []);
-  if (!ok) {
-    return <span data-art="fallback" aria-hidden="true" className="lab-pt-header-fb" />;
-  }
-  return (
-    <img
-      ref={ref}
-      data-art="image"
-      className="lab-pt-header"
-      src="/lab/pricing-table/header.svg"
-      width={720}
-      height={160}
-      alt=""
-      onError={() => setOk(false)}
-    />
-  );
-}
+const css = `
+.lab-pricing-wrap { width: min(960px, 100%); margin: 8px auto 56px; }
+.lab-pricing-header { display: block; width: 100%; height: auto; aspect-ratio: 9 / 2; border-radius: 12px; object-fit: cover; margin-bottom: 24px; }
+.lab-pricing-fallback { display: block; width: 100%; aspect-ratio: 9 / 2; border-radius: 12px; background: rgba(176, 203, 188, 0.12); margin-bottom: 24px; }
+.lab-pricing-title { font-family: var(--serif); font-weight: 400; font-size: 30px; line-height: 1.2; color: var(--mist); text-align: center; margin: 0 0 32px; }
+.lab-pricing-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.lab-pricing-card { position: relative; border: 1px solid rgba(176, 203, 188, 0.28); border-radius: 16px; padding: 24px; background: rgba(18, 26, 22, 0.45); }
+.lab-pricing-card[data-best="true"] { border-color: var(--sage); background: rgba(176, 203, 188, 0.08); box-shadow: 0 0 0 1px rgba(176, 203, 188, 0.35); }
+.lab-pricing-badge { position: absolute; top: 16px; right: 16px; font-family: var(--sans); font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; font-size: 11px; padding: 6px 10px; border-radius: 999px; background: var(--sage); color: #121a16; }
+.lab-pricing-name { font-family: var(--sans); font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; font-size: 12px; color: var(--sage); margin: 0 0 12px; }
+.lab-pricing-price { margin: 0 0 20px; font-family: var(--serif); font-weight: 400; font-size: 36px; color: var(--mist); }
+.lab-pricing-price span { font-family: var(--sans); font-size: 14px; font-weight: 400; letter-spacing: normal; text-transform: none; color: #e8eee9; margin-left: 6px; }
+.lab-pricing-feats { margin: 0; padding: 0; list-style: none; }
+.lab-pricing-feats li { position: relative; padding-left: 18px; margin-bottom: 10px; color: #e8eee9; font-size: 15px; line-height: 1.45; }
+.lab-pricing-feats li::before { content: ""; position: absolute; left: 0; top: 0.55em; width: 6px; height: 6px; border-radius: 50%; background: var(--sage); }
+.lab-pricing-note { margin: 28px 0 0; text-align: center; font-size: 14px; line-height: 1.5; color: #e8eee9; }
+@media (max-width: 760px) { .lab-pricing-list { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .lab-pricing-card { transition: none; } }
+`;
 
 export default function PricingTable() {
-  const titleId = useId().replace(/:/g, "");
+  const titleId = "lab-pricing-heading";
+  const imgRef = useRef<HTMLImageElement>(null);
+  const [headerOk, setHeaderOk] = useState(true);
+
+  useEffect(() => {
+    const img = imgRef.current;
+    if (img && img.complete && img.naturalWidth === 0) setHeaderOk(false);
+  }, []);
+
   return (
-    <section data-lab="pricing-table" aria-labelledby={titleId} className="lab-pt">
-      <HeaderArt />
-      <h2 id={titleId}>Plans for every grove</h2>
-      <ul className="lab-pt-tiers">
-        {TIERS.map((tier, i) => (
+    <section data-lab="pricing-table" aria-labelledby={titleId} className="lab-pricing-wrap">
+      <style>{css}</style>
+      {headerOk ? (
+        <img
+          ref={imgRef}
+          data-art="image"
+          className="lab-pricing-header"
+          src="/lab/pricing-table/header.svg"
+          width={720}
+          height={160}
+          alt=""
+          onError={() => setHeaderOk(false)}
+        />
+      ) : (
+        <span data-art="fallback" className="lab-pricing-fallback" aria-hidden="true" />
+      )}
+      <h2 id={titleId} className="lab-pricing-title">
+        Choose your plan
+      </h2>
+      <ul className="lab-pricing-list">
+        {TIERS.map((tier) => (
           <li
             key={tier.name}
-            className={i === 1 ? "lab-pt-card lab-pt-card--best" : "lab-pt-card"}
-            {...(i === 1 ? { "data-best": "true" } : {})}
+            className="lab-pricing-card"
+            {...("best" in tier ? { "data-best": "true" } : {})}
           >
-            {i === 1 ? <span className="lab-pt-badge">Popular</span> : null}
-            <h3 className="lab-pt-name">{tier.name}</h3>
-            <p className="lab-pt-price">
-              <span className="lab-pt-amount">${tier.price}</span> per month
+            {"best" in tier ? <span className="lab-pricing-badge">Popular</span> : null}
+            <p className="lab-pricing-name">{tier.name}</p>
+            <p className="lab-pricing-price">
+              {tier.price}
+              <span>per month</span>
             </p>
-            <ul className="lab-pt-list">
-              {tier.bullets.map((b) => (
-                <li key={b}>{b}</li>
+            <ul className="lab-pricing-feats">
+              {tier.bullets.map((item) => (
+                <li key={item}>{item}</li>
               ))}
             </ul>
           </li>
         ))}
       </ul>
-      <p className="lab-note">
+      <p className="lab-pricing-note">
         Example data: these plans are illustrative; the showcase sells nothing.
       </p>
-      <style>{`
-        .lab-pt { width: min(960px, 100%); margin: 8px auto 56px; color: var(--mist, #f2efe6); }
-        .lab-pt-header, .lab-pt-header-fb { display: block; width: 100%; aspect-ratio: 9 / 2; border-radius: 12px; margin: 0 0 20px; }
-        .lab-pt-header { height: auto; object-fit: cover; }
-        .lab-pt-header-fb { background: rgba(176, 203, 188, 0.18); min-height: 80px; }
-        .lab-pt h2 { font-family: var(--serif); font-weight: 400; font-size: 30px; margin: 0 0 24px; }
-        .lab-pt-tiers { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-        .lab-pt-card { position: relative; margin: 0; padding: 24px; border: 1px solid rgba(176, 203, 188, 0.28); border-radius: 16px; background: rgba(18, 26, 22, 0.35); }
-        .lab-pt-card--best { border-color: var(--sage, #b0cbbc); background: rgba(176, 203, 188, 0.12); box-shadow: 0 0 0 1px rgba(176, 203, 188, 0.35); }
-        .lab-pt-badge { position: absolute; top: 16px; right: 16px; font-family: var(--sans); font-weight: 500; font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; padding: 6px 10px; border-radius: 999px; background: var(--sage, #b0cbbc); color: #121a16; }
-        .lab-pt-name { margin: 0 0 8px; font-family: var(--serif); font-weight: 400; font-size: 22px; }
-        .lab-pt-price { margin: 0 0 16px; font-size: 15px; color: #e8eee9; }
-        .lab-pt-amount { font-size: 28px; font-family: var(--serif); color: var(--mist, #f2efe6); }
-        .lab-pt-list { margin: 0; padding-left: 18px; color: #e8eee9; font-size: 14px; line-height: 1.5; }
-        .lab-pt-list li { margin: 0 0 6px; }
-        .lab-note { margin: 24px 0 0; font-size: 14px; color: #e8eee9; }
-        @media (max-width: 760px) { .lab-pt-tiers { grid-template-columns: 1fr; } }
-        @media (prefers-reduced-motion: reduce) { .lab-pt-card { transition: none; } }
-      `}</style>
     </section>
   );
 }

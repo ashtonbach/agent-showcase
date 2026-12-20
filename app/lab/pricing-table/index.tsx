@@ -76,9 +76,9 @@ export default function PricingTable() {
           <li
             key={tier.name}
             className="lab-pricing-card"
-            {...(tier.best ? { "data-best": "true" } : {})}
+            {...("best" in tier ? { "data-best": "true" } : {})}
           >
-            {tier.best ? <span className="lab-pricing-badge">Popular</span> : null}
+            {"best" in tier ? <span className="lab-pricing-badge">Popular</span> : null}
             <p className="lab-pricing-name">{tier.name}</p>
             <p className="lab-pricing-price">
               {tier.price}

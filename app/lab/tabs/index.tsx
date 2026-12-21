@@ -1,124 +1,160 @@
 "use client";
-import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+
+import { useCallback, useState, type KeyboardEvent } from "react";
 
 const STEPS = [
   {
-    title: "Design",
-    body: "Hazel shapes the section in Forest Mist: layout, type, and any artwork slots, all scoped to the lab component.",
+    label: "Design",
+    text: "Hazel shapes the Forest Mist look and any artwork for the feature slot before and while the coder builds.",
   },
   {
-    title: "Build",
-    body: "Alder writes the feature from the spec in app/lab, wires the page slot, and ships through the gate on the run branch.",
+    label: "Build",
+    text: "Alder writes a new client component in the lab from the run spec, then ships through the gate on the feature branch.",
   },
   {
-    title: "Review & QA",
-    body: "Rowan reviews the diff and previews; Cedar runs QA checks. The operator's kit merges after the gate and review pass.",
+    label: "Ship",
+    text: "Rowan reviews the diff and checks; Cedar runs QA on the preview. The operator merges after the gate passes.",
   },
 ] as const;
 
-export default function Tabs() {
-  const base = useId().replace(/:/g, "");
-  const [index, setIndex] = useState(0);
-  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+const TAB_COUNT = STEPS.length;
 
-  useEffect(() => {
-    tabRefs.current[index]?.focus();
-  }, [index]);
+export default function TabsLab() {
+  const [selected, setSelected] = useState(0);
+  const headingId = "lab-tabs-heading";
 
-  const onKeyDown = useCallback(
-    (e: KeyboardEvent<HTMLDivElement>) => {
-      if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
-      e.preventDefault();
-      setIndex((i) =>
-        e.key === "ArrowRight"
-          ? (i + 1) % STEPS.length
-          : (i - 1 + STEPS.length) % STEPS.length
-      );
+  const focusTab = useCallback((index: number) => {
+    const el = document.getElementById(`lab-tabs-tab-${index}`);
+    el?.focus();
+  }, []);
+
+  const selectTab = useCallback(
+    (index: number) => {
+      setSelected(index);
+      focusTab(index);
     },
-    []
+    [focusTab],
   );
 
-  const select = (i: number) => setIndex(i);
+  const onTabListKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault();
+    const delta = e.key === "ArrowRight" ? 1 : -1;
+    const next = (selected + delta + TAB_COUNT) % TAB_COUNT;
+    setSelected(next);
+    focusTab(next);
+  };
 
   return (
-    <section data-lab="tabs" aria-labelledby={`${base}-heading`} className="lab-wrap">
-      <h2 id={`${base}-heading`} className="lab-title">
-        How the showcase team works
-      </h2>
+    <section data-lab="tabs" aria-labelledby={headingId}>
+      <style>{`
+        [data-lab="tabs"] {
+          width: min(720px, 100%);
+          margin: 8px auto 56px;
+          color: var(--mist, #f2efe6);
+          font-family: var(--sans, system-ui, sans-serif);
+        }
+        [data-lab="tabs"] h2 {
+          margin: 0 0 20px;
+          font-family: var(--serif, Georgia, serif);
+          font-weight: 400;
+          font-size: 30px;
+          line-height: 1.25;
+          color: var(--mist, #f2efe6);
+        }
+        [data-lab="tabs"] .lab-card {
+          border: 1px solid rgba(176, 203, 188, 0.28);
+          border-radius: 16px;
+          padding: 24px;
+          background: rgba(18, 26, 22, 0.35);
+        }
+        [data-lab="tabs"] .lab-tablist {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 8px;
+          margin-bottom: 20px;
+        }
+        [data-lab="tabs"] .lab-tab {
+          flex: 1 1 auto;
+          min-width: 0;
+          padding: 10px 14px;
+          border: 1px solid rgba(176, 203, 188, 0.28);
+          border-radius: 10px;
+          background: transparent;
+          color: var(--mist, #f2efe6);
+          font-family: var(--sans, system-ui, sans-serif);
+          font-size: 13px;
+          font-weight: 500;
+          letter-spacing: 0.16em;
+          text-transform: uppercase;
+          cursor: pointer;
+        }
+        [data-lab="tabs"] .lab-tab[aria-selected="true"] {
+          border-color: var(--sage, #b0cbb8);
+          background: rgba(176, 203, 188, 0.12);
+          color: var(--sage, #b0cbb8);
+        }
+        [data-lab="tabs"] .lab-tab:focus-visible {
+          outline: 2px solid var(--sage, #b0cbb8);
+          outline-offset: 2px;
+        }
+        [data-lab="tabs"] .lab-panel p {
+          margin: 0;
+          font-size: 16px;
+          line-height: 1.55;
+          color: #e8eee9;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          [data-lab="tabs"] .lab-tab {
+            transition: none;
+          }
+        }
+      `}</style>
+      <h2 id={headingId}>How the showcase team works</h2>
       <div className="lab-card">
         <div
           role="tablist"
           aria-label="Showcase workflow steps"
           className="lab-tablist"
-          onKeyDown={onKeyDown}
+          onKeyDown={onTabListKeyDown}
         >
           {STEPS.map((step, i) => {
-            const selected = i === index;
-            const tabId = `${base}-tab-${i}`;
-            const panelId = `${base}-panel-${i}`;
+            const tabId = `lab-tabs-tab-${i}`;
+            const panelId = `lab-tabs-panel-${i}`;
             return (
               <button
                 key={tabId}
-                ref={(el) => {
-                  tabRefs.current[i] = el;
-                }}
                 type="button"
                 role="tab"
                 id={tabId}
-                aria-selected={selected}
+                aria-selected={selected === i}
                 aria-controls={panelId}
-                tabIndex={selected ? 0 : -1}
-                className={selected ? "lab-tab lab-tab-on" : "lab-tab"}
-                onClick={() => select(i)}
+                tabIndex={selected === i ? 0 : -1}
+                className="lab-tab"
+                onClick={() => selectTab(i)}
               >
-                <span className="lab-tab-step">Step {i + 1}</span>
-                {step.title}
+                {step.label}
               </button>
             );
           })}
         </div>
         {STEPS.map((step, i) => {
-          const tabId = `${base}-tab-${i}`;
-          const panelId = `${base}-panel-${i}`;
-          const selected = i === index;
+          const tabId = `lab-tabs-tab-${i}`;
+          const panelId = `lab-tabs-panel-${i}`;
           return (
             <div
               key={panelId}
               role="tabpanel"
               id={panelId}
               aria-labelledby={tabId}
-              hidden={!selected}
+              hidden={selected !== i}
               className="lab-panel"
             >
-              <p className="lab-panel-text">{step.body}</p>
+              <p>{step.text}</p>
             </div>
           );
         })}
       </div>
-      <style>{`
-        .lab-wrap { width: min(720px, 100%); margin: 8px auto 56px; color: var(--mist, #f2efe6); }
-        .lab-title { font-family: var(--serif); font-weight: 400; font-size: 1.875rem; line-height: 1.2; margin: 0 0 20px; }
-        .lab-card {
-          border: 1px solid rgba(176, 203, 188, 0.28); border-radius: 16px; padding: 24px;
-          background: rgba(18, 26, 22, 0.35);
-        }
-        .lab-tablist { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
-        .lab-tab {
-          font-family: var(--sans); font-size: 0.95rem; font-weight: 500; color: #e8eee9;
-          background: transparent; border: 1px solid rgba(176, 203, 188, 0.35); border-radius: 10px;
-          padding: 10px 14px; cursor: pointer; text-align: left;
-        }
-        .lab-tab:focus-visible { outline: 2px solid var(--sage); outline-offset: 2px; }
-        .lab-tab-on { border-color: var(--sage); background: rgba(176, 203, 188, 0.12); }
-        .lab-tab-step {
-          display: block; font-size: 0.65rem; letter-spacing: 0.16em; text-transform: uppercase;
-          color: var(--sage); margin-bottom: 4px;
-        }
-        .lab-panel-text { margin: 0; line-height: 1.55; color: #e8eee9; font-size: 1rem; }
-        @media (prefers-reduced-motion: reduce) {
-          .lab-tab { transition: none; }
-        }
-      `}</style>
     </section>
   );
 }

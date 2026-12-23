@@ -1,113 +1,128 @@
 "use client";
-import {
-  useCallback,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type KeyboardEvent,
-} from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 
 const QUOTES = [
   {
-    text: "The forest-mist palette made our product feel calm without looking dull.",
-    name: "Mira Chen",
+    text: "The forest mist palette made our product feel calm without losing clarity.",
+    name: "Mara Ellin",
     role: "Product lead",
     src: "/lab/testimonial-card/avatar-0.svg",
   },
   {
-    text: "We shipped the rebrand in a week; the type and spacing system just worked.",
-    name: "Jonah Ellis",
-    role: "Design director",
+    text: "We shipped the showcase in a day; the layout held up on every breakpoint we tested.",
+    name: "Jonah Pierce",
+    role: "Engineering",
     src: "/lab/testimonial-card/avatar-1.svg",
   },
   {
-    text: "Clients keep mentioning how readable the site is on phones and desktops.",
-    name: "Sage Ortiz",
-    role: "Studio partner",
+    text: "Clients finally described the brand as grounded and premium in the same breath.",
+    name: "Sela Whit",
+    role: "Creative director",
     src: "/lab/testimonial-card/avatar-2.svg",
   },
 ];
 
-function Avatar({ src, alt }: { src: string; alt: string }) {
-  const [ok, setOk] = useState(true);
-  const imgRef = useRef<HTMLImageElement>(null);
-  useEffect(() => {
-    const img = imgRef.current;
-    if (img?.complete && img.naturalWidth === 0) setOk(false);
-  }, [src]);
-  if (!ok) {
-    return (
-      <span
-        data-art="fallback"
-        aria-hidden="true"
-        className="lab-avatar-fallback"
-      />
-    );
-  }
-  return (
-    <img
-      ref={imgRef}
-      data-art="image"
-      className="lab-avatar"
-      src={src}
-      width={48}
-      height={48}
-      alt={alt}
-      onError={() => setOk(false)}
-    />
-  );
-}
+const TITLE_ID = "lab-tc-title";
+const ROTATE_MS = 3000;
 
 export default function TestimonialCard() {
-  const titleId = useId();
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
-  const q = QUOTES[index];
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const [avatarOk, setAvatarOk] = useState(true);
+  const imgRef = useRef<HTMLImageElement>(null);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const pick = useCallback((i: number) => setIndex(i), []);
+  const clearTimer = useCallback(() => {
+    if (timerRef.current !== null) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+  }, []);
 
   useEffect(() => {
-    if (paused) return;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduce) return;
-    const t = window.setInterval(
-      () => setIndex((i) => (i + 1) % QUOTES.length),
-      3000
-    );
-    return () => window.clearInterval(t);
-  }, [paused, index]);
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setReducedMotion(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
 
-  const onDotKey = (i: number) => (e: KeyboardEvent<HTMLButtonElement>) => {
-    if (e.key === "Enter") pick(i);
+  const scheduleNext = useCallback(() => {
+    clearTimer();
+    if (paused || reducedMotion) return;
+    timerRef.current = setTimeout(() => {
+      setIndex((i) => (i + 1) % QUOTES.length);
+    }, ROTATE_MS);
+  }, [paused, reducedMotion, clearTimer]);
+
+  useEffect(() => {
+    scheduleNext();
+    return clearTimer;
+  }, [index, scheduleNext, clearTimer]);
+
+  useEffect(() => {
+    setAvatarOk(true);
+    const img = imgRef.current;
+    if (!img) return;
+    if (img.complete && img.naturalWidth === 0) setAvatarOk(false);
+  }, [index]);
+
+  const goTo = (i: number) => {
+    setIndex(i);
+    scheduleNext();
   };
+
+  const q = QUOTES[index];
 
   return (
     <section
       data-lab="testimonial-card"
-      aria-labelledby={titleId}
-      className="lab-testimonial"
+      aria-labelledby={TITLE_ID}
+      className="lab-tc"
       onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
+      onMouseLeave={() => {
+        setPaused(false);
+        scheduleNext();
+      }}
     >
-      <h2 id={titleId}>What people say</h2>
-      <figure className="lab-card">
-        <blockquote data-index={index}>{q.text}</blockquote>
-        <figcaption>
-          <Avatar src={q.src} alt="" />
-          <strong>{q.name}</strong>
-          <span className="label">{q.role}</span>
+      <h2 id={TITLE_ID}>What people say</h2>
+      <figure className="lab-tc-card">
+        <blockquote data-index={index} className="lab-tc-quote">
+          {q.text}
+        </blockquote>
+        <figcaption className="lab-tc-meta">
+          {avatarOk ? (
+            <img
+              ref={imgRef}
+              data-art="image"
+              src={q.src}
+              width={48}
+              height={48}
+              alt=""
+              className="lab-tc-avatar"
+              onLoad={() => setAvatarOk(true)}
+              onError={() => setAvatarOk(false)}
+            />
+          ) : (
+            <span data-art="fallback" aria-hidden="true" className="lab-tc-avatar-fb" />
+          )}
+          <div className="lab-tc-who">
+            <strong>{q.name}</strong>
+            <span className="label">{q.role}</span>
+          </div>
         </figcaption>
       </figure>
-      <div className="lab-dots">
+      <div className="lab-dots" role="tablist" aria-label="Quotes">
         {QUOTES.map((_, i) => (
           <button
             key={i}
             type="button"
+            role="tab"
             aria-label={`Show quote ${i + 1}`}
             aria-current={i === index ? "true" : undefined}
-            onClick={() => pick(i)}
-            onKeyDown={onDotKey(i)}
+            className="lab-tc-dot"
+            onClick={() => goTo(i)}
           />
         ))}
       </div>
@@ -115,20 +130,24 @@ export default function TestimonialCard() {
         Example data: these quotes and people are invented.
       </p>
       <style>{`
-        .lab-testimonial { width: min(720px, 100%); margin: 8px auto 56px; color: var(--mist, #f2efe6); }
-        .lab-testimonial h2 { font-family: var(--serif); font-weight: 400; font-size: 30px; margin: 0 0 20px; }
-        .lab-card { margin: 0; padding: 24px; border: 1px solid rgba(176, 203, 188, 0.28); border-radius: 16px; }
-        .lab-card blockquote { margin: 0 0 20px; font-size: 18px; line-height: 1.5; }
-        .lab-card figcaption { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-        .lab-avatar, .lab-avatar-fallback { width: 48px; height: 48px; border-radius: 50%; flex-shrink: 0; }
-        .lab-avatar-fallback { background: rgba(176, 203, 188, 0.25); display: block; }
-        .lab-card .label { font-family: var(--sans); font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; font-size: 11px; color: var(--sage, #b0cbbc); }
-        .lab-dots { display: flex; gap: 10px; justify-content: center; margin: 16px 0 0; }
-        .lab-dots button { width: 10px; height: 10px; padding: 0; border-radius: 50%; border: 1px solid rgba(176, 203, 188, 0.5); background: transparent; cursor: pointer; }
-        .lab-dots button[aria-current="true"] { background: var(--sage, #b0cbbc); }
-        .lab-dots button:focus-visible { outline: 2px solid var(--sage, #b0cbbc); outline-offset: 3px; }
-        .lab-note { margin: 20px 0 0; font-size: 14px; color: #e8eee9; }
-        @media (prefers-reduced-motion: reduce) { .lab-card blockquote { transition: none; } }
+        .lab-tc { width: min(720px, 100%); margin: 8px auto 56px; color: var(--mist, #F2EFE6); }
+        .lab-tc h2 { font-family: var(--serif); font-weight: 400; font-size: 30px; line-height: 1.15; margin: 0 0 20px; color: var(--mist, #F2EFE6); }
+        .lab-tc-card { margin: 0; border: 1px solid rgba(176,203,188,0.28); border-radius: 16px; padding: 24px; background: rgba(18,26,22,0.35); }
+        .lab-tc-quote { margin: 0 0 20px; font-family: var(--serif); font-weight: 400; font-size: 22px; line-height: 1.45; color: var(--mist, #F2EFE6); }
+        .lab-tc-meta { display: flex; align-items: center; gap: 14px; margin: 0; }
+        .lab-tc-avatar, .lab-tc-avatar-fb { width: 48px; height: 48px; border-radius: 50%; flex-shrink: 0; object-fit: cover; }
+        .lab-tc-avatar-fb { display: block; background: rgba(176,203,188,0.25); border: 1px solid rgba(176,203,188,0.35); }
+        .lab-tc-who { display: flex; flex-direction: column; gap: 4px; }
+        .lab-tc-who strong { font-family: var(--sans); font-weight: 600; font-size: 15px; color: var(--mist, #F2EFE6); }
+        .lab-tc-who .label { font-family: var(--sans); font-weight: 500; font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--sage); }
+        .lab-dots { display: flex; justify-content: center; gap: 10px; margin: 18px 0 14px; }
+        .lab-tc-dot { width: 10px; height: 10px; padding: 0; border-radius: 50%; border: 1px solid rgba(176,203,188,0.55); background: transparent; cursor: pointer; }
+        .lab-tc-dot[aria-current="true"] { background: var(--sage); border-color: var(--sage); }
+        .lab-tc-dot:focus-visible { outline: 2px solid var(--sage); outline-offset: 3px; }
+        .lab-note { margin: 0; font-family: var(--sans); font-size: 14px; line-height: 1.5; color: rgba(232,238,233,0.85); text-align: center; }
+        @media (prefers-reduced-motion: reduce) {
+          .lab-tc-card, .lab-tc-dot { transition: none; }
+        }
       `}</style>
     </section>
   );

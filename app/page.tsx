@@ -1,5 +1,5 @@
-import Lab from "./lab/pricing-table";
 import { readDemoKey, demoTitle } from "./demo-name";
+import Lab from "./lab/testimonial-card";
 const demoKey = readDemoKey();
 const demoName = demoTitle();
 export default function Page() {

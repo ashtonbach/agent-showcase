@@ -1,133 +1,115 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import enUS from "../../../messages/en-US.json";
 import esES from "../../../messages/es-ES.json";
 
 type Locale = "en-US" | "es-ES";
+type Catalog = Record<string, string>;
 
-const catalogs: Record<Locale, Record<string, string>> = {
-  "en-US": enUS,
-  "es-ES": esES,
-};
+const catalogs: Record<Locale, Catalog> = { "en-US": enUS, "es-ES": esES };
 
-function applyLocale(locale: Locale) {
-  const messages = catalogs[locale];
+function broadcastLocale(locale: Locale) {
+  const bag = catalogs[locale];
   document.documentElement.lang = locale;
   document.querySelectorAll("[data-i18n]").forEach((node) => {
     const key = node.getAttribute("data-i18n");
-    if (key && messages[key]) node.textContent = messages[key];
+    if (key && typeof bag[key] === "string") node.textContent = bag[key];
   });
 }
 
-const headingId = "lab-spanish-translation-title";
+export default function LabSpanishTranslation() {
+  const [active, setActive] = useState<Locale>("en-US");
+  const strings = catalogs[active];
+  const titleId = "lab-spanish-translation-heading";
 
-export default function Lab() {
-  const [locale, setLocale] = useState<Locale>("en-US");
-  const copy = catalogs[locale];
-
-  useEffect(() => {
-    applyLocale(locale);
-  }, [locale]);
+  const select = useCallback((locale: Locale) => {
+    setActive(locale);
+    broadcastLocale(locale);
+  }, []);
 
   return (
     <section
       data-lab="spanish-translation"
-      aria-labelledby={headingId}
-      className="lab-spanish-root"
+      aria-labelledby={titleId}
+      className="lab-spanish-translation"
     >
-      <h2
-        id={headingId}
-        data-i18n="lab.spanish-translation.heading"
-        className="lab-spanish-h2"
-      >
-        {copy["lab.spanish-translation.heading"]}
+      <style>{`
+        .lab-spanish-translation {
+          width: min(720px, 100%);
+          margin: 8px auto 56px;
+          color: var(--mist, #f2efe6);
+        }
+        .lab-spanish-translation h2 {
+          font-family: var(--serif);
+          font-weight: 400;
+          font-size: 30px;
+          line-height: 1.25;
+          margin: 0 0 16px;
+        }
+        .lab-spanish-translation p {
+          margin: 0 0 14px;
+          line-height: 1.55;
+        }
+        .lab-lang-group {
+          display: inline-flex;
+          gap: 0;
+          margin-top: 20px;
+          border-radius: 999px;
+          overflow: hidden;
+        }
+        .lab-lang-group button {
+          font-family: var(--sans);
+          font-size: 14px;
+          line-height: 1;
+          padding: 10px 18px;
+          cursor: pointer;
+          border: 1px solid var(--sage);
+          background: transparent;
+          color: var(--mist, #e8eee9);
+          transition: background-color 0.15s ease, color 0.15s ease;
+        }
+        .lab-lang-group button:first-child {
+          border-radius: 999px 0 0 999px;
+        }
+        .lab-lang-group button:last-child {
+          border-radius: 0 999px 999px 0;
+          margin-left: -1px;
+        }
+        .lab-lang-group button[aria-pressed="true"] {
+          background: var(--sage);
+          color: #14201a;
+        }
+        .lab-lang-group button[aria-pressed="false"]:hover {
+          background: rgba(176, 203, 188, 0.12);
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .lab-lang-group button { transition: none; }
+        }
+      `}</style>
+      <h2 id={titleId} data-i18n="lab.spanish-translation.heading">
+        {strings["lab.spanish-translation.heading"]}
       </h2>
-      <p data-i18n="lab.spanish-translation.p1" className="lab-spanish-p">
-        {copy["lab.spanish-translation.p1"]}
-      </p>
-      <p data-i18n="lab.spanish-translation.p2" className="lab-spanish-p">
-        {copy["lab.spanish-translation.p2"]}
-      </p>
-      <div className="lab-spanish-switch" role="group" aria-label="Language">
+      <p data-i18n="lab.spanish-translation.p1">{strings["lab.spanish-translation.p1"]}</p>
+      <p data-i18n="lab.spanish-translation.p2">{strings["lab.spanish-translation.p2"]}</p>
+      <div className="lab-lang-group" role="group" aria-label="Language">
         <button
           type="button"
           data-locale="en-US"
-          aria-pressed={locale === "en-US"}
-          className={
-            locale === "en-US"
-              ? "lab-spanish-seg lab-spanish-seg-on"
-              : "lab-spanish-seg"
-          }
-          onClick={() => setLocale("en-US")}
+          aria-pressed={active === "en-US" ? "true" : "false"}
+          onClick={() => select("en-US")}
         >
           English
         </button>
         <button
           type="button"
           data-locale="es-ES"
-          aria-pressed={locale === "es-ES"}
-          className={
-            locale === "es-ES"
-              ? "lab-spanish-seg lab-spanish-seg-on"
-              : "lab-spanish-seg"
-          }
-          onClick={() => setLocale("es-ES")}
+          aria-pressed={active === "es-ES" ? "true" : "false"}
+          onClick={() => select("es-ES")}
         >
           Español
         </button>
       </div>
-      <style>{`
-        .lab-spanish-root {
-          width: min(720px, 100%);
-          margin: 8px auto 56px;
-        }
-        .lab-spanish-h2 {
-          font-family: var(--serif);
-          font-weight: 400;
-          font-size: 30px;
-          color: var(--mist);
-          margin: 0 0 16px;
-        }
-        .lab-spanish-p {
-          color: #e8eee9;
-          margin: 0 0 14px;
-          line-height: 1.55;
-        }
-        .lab-spanish-switch {
-          display: flex;
-          margin-top: 22px;
-          max-width: 280px;
-        }
-        .lab-spanish-seg {
-          flex: 1;
-          padding: 10px 14px;
-          font-family: var(--sans);
-          font-size: 14px;
-          font-weight: 500;
-          cursor: pointer;
-          border: 1px solid var(--sage);
-          background: transparent;
-          color: #e8eee9;
-        }
-        .lab-spanish-seg:first-child {
-          border-radius: 8px 0 0 8px;
-          border-right-width: 0;
-        }
-        .lab-spanish-seg:last-child {
-          border-radius: 0 8px 8px 0;
-        }
-        .lab-spanish-seg-on {
-          background: var(--sage);
-          color: #14201a;
-        }
-        .lab-spanish-seg-on:last-child {
-          border-left-width: 1px;
-        }
-        @media (prefers-reduced-motion: reduce) {
-          .lab-spanish-seg { transition: none; }
-        }
-      `}</style>
     </section>
   );
 }

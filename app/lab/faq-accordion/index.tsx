@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useId, useState } from "react";
 
-const FAQ = [
+const ITEMS = [
   {
     q: "What is the agent showcase?",
     a: "It is a timed live run where specialist agents each take a role—coder, reviewer, QA, and design—and ship a small UI feature from a written spec onto a preview deployment.",
@@ -20,55 +20,63 @@ const FAQ = [
   },
 ] as const;
 
-export default function Lab() {
-  const base = useId();
-  const headingId = `${base}-title`;
+export default function FaqAccordion() {
+  const titleId = useId();
   const [open, setOpen] = useState<number | null>(null);
-  const toggle = useCallback((i: number) => {
-    setOpen((cur) => (cur === i ? null : i));
+  const toggle = useCallback((index: number) => {
+    setOpen((prev) => (prev === index ? null : index));
   }, []);
 
   return (
-    <section data-lab="faq-accordion" aria-labelledby={headingId} className="lab-wrap">
-      <style>{`
-        .lab-wrap{max-width:min(720px,100%);margin:8px auto 56px;color:var(--mist,#F2EFE6);font-family:var(--sans),system-ui,sans-serif}
-        .lab-wrap h2{font-family:var(--serif),Georgia,serif;font-weight:400;font-size:30px;line-height:1.25;margin:0 0 20px;color:var(--mist,#F2EFE6)}
-        .lab-card{border:1px solid rgba(176,203,188,0.28);border-radius:16px;padding:4px 24px;background:rgba(18,26,22,0.35)}
-        .lab-item{border-bottom:1px solid rgba(176,203,188,0.2)}
-        .lab-item:last-child{border-bottom:none}
-        .lab-q{width:100%;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 0;margin:0;border:none;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
-        .lab-q:hover{color:var(--sage,#B0CBBC)}
-        .lab-q:focus-visible{outline:2px solid var(--sage,#B0CBBC);outline-offset:2px;border-radius:4px}
-        .lab-mark{flex:0 0 auto;font-size:22px;line-height:1;color:var(--sage,#B0CBBC)}
-        .lab-a{padding:0 0 18px;line-height:1.55;color:#E8EEE9;font-size:15px}
-        @media(prefers-reduced-motion:reduce){.lab-q,.lab-a{transition:none}}
-      `}</style>
-      <h2 id={headingId}>How the showcase works</h2>
+    <section data-lab="faq-accordion" aria-labelledby={titleId}>
+      <h2 id={titleId} className="lab-title">
+        How the showcase works
+      </h2>
       <div className="lab-card">
-        {FAQ.map((item, i) => {
-          const pid = `${base}-p${i}`;
-          const exp = open === i;
+        {ITEMS.map((item, index) => {
+          const panelId = `${titleId}-panel-${index}`;
+          const expanded = open === index;
           return (
-            <div key={item.q} className="lab-item">
+            <div key={item.q} className="lab-row">
               <button
                 type="button"
-                className="lab-q"
-                aria-expanded={exp}
-                aria-controls={pid}
-                onClick={() => toggle(i)}
+                className="lab-trigger"
+                aria-expanded={expanded}
+                aria-controls={panelId}
+                onClick={() => toggle(index)}
               >
-                <span>{item.q}</span>
+                <span className="lab-question">{item.q}</span>
                 <span className="lab-mark" aria-hidden="true">
-                  {exp ? "−" : "+"}
+                  {expanded ? "−" : "+"}
                 </span>
               </button>
-              <div id={pid} role="region" className="lab-a" hidden={!exp}>
-                {item.a}
+              <div
+                id={panelId}
+                role="region"
+                hidden={!expanded}
+                className="lab-answer"
+              >
+                <p>{item.a}</p>
               </div>
             </div>
           );
         })}
       </div>
+      <style>{`
+[data-lab="faq-accordion"] { width: min(720px, 100%); margin: 8px auto 56px; color: var(--mist, #f2efe6); }
+[data-lab="faq-accordion"] .lab-title { margin: 0 0 20px; font-family: var(--serif); font-weight: 400; font-size: 30px; line-height: 1.2; color: var(--mist, #f2efe6); }
+[data-lab="faq-accordion"] .lab-card { border: 1px solid rgba(176, 203, 188, 0.28); border-radius: 16px; padding: 8px 24px 16px; box-sizing: border-box; }
+[data-lab="faq-accordion"] .lab-row { border-top: 1px solid rgba(176, 203, 188, 0.2); }
+[data-lab="faq-accordion"] .lab-row:first-child { border-top: none; }
+[data-lab="faq-accordion"] .lab-trigger { width: 100%; display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 16px 0; border: none; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+[data-lab="faq-accordion"] .lab-trigger:hover .lab-question { color: var(--sage, #b0cbbc); }
+[data-lab="faq-accordion"] .lab-trigger:focus-visible { outline: 2px solid var(--sage, #b0cbbc); outline-offset: 4px; border-radius: 4px; }
+[data-lab="faq-accordion"] .lab-question { flex: 1; font-family: var(--sans); font-weight: 500; font-size: 1rem; line-height: 1.45; }
+[data-lab="faq-accordion"] .lab-mark { flex-shrink: 0; font-size: 1.25rem; line-height: 1; color: var(--sage, #b0cbbc); font-family: var(--sans); }
+[data-lab="faq-accordion"] .lab-answer { padding: 0 0 16px; }
+[data-lab="faq-accordion"] .lab-answer p { margin: 0; line-height: 1.55; color: var(--mist, #e8eee9); font-size: 0.98rem; }
+@media (prefers-reduced-motion: reduce) { [data-lab="faq-accordion"] .lab-trigger { transition: none; } }
+`}</style>
     </section>
   );
 }

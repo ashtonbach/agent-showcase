@@ -1,5 +1,5 @@
+import Lab from "./lab/faq-accordion";
 import { readDemoKey, demoTitle } from "./demo-name";
-import Lab from "./lab/spanish-translation";
 const demoKey = readDemoKey();
 const demoName = demoTitle();
 export default function Page() {

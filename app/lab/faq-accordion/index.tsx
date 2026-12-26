@@ -38,7 +38,6 @@ export default function FaqAccordion() {
           const expanded = open === index;
           return (
             <div key={item.q} className="lab-row">
-              <h3 className="lab-visually-hidden">{item.q}</h3>
               <button
                 type="button"
                 className="lab-trigger"
@@ -69,7 +68,6 @@ export default function FaqAccordion() {
 [data-lab="faq-accordion"] .lab-card { border: 1px solid rgba(176, 203, 188, 0.28); border-radius: 16px; padding: 8px 24px 16px; box-sizing: border-box; }
 [data-lab="faq-accordion"] .lab-row { border-top: 1px solid rgba(176, 203, 188, 0.2); }
 [data-lab="faq-accordion"] .lab-row:first-child { border-top: none; }
-[data-lab="faq-accordion"] .lab-visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
 [data-lab="faq-accordion"] .lab-trigger { width: 100%; display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 16px 0; border: none; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 [data-lab="faq-accordion"] .lab-trigger:hover .lab-question { color: var(--sage, #b0cbbc); }
 [data-lab="faq-accordion"] .lab-trigger:focus-visible { outline: 2px solid var(--sage, #b0cbbc); outline-offset: 4px; border-radius: 4px; }

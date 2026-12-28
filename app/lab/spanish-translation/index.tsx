@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useLayoutEffect, useState } from "react";
 import en from "../../../messages/en-US.json";
 import es from "../../../messages/es-ES.json";
 
@@ -18,7 +18,7 @@ function syncPageLocale(locale: Locale) {
     const key = node.getAttribute("data-i18n");
     if (!key) return;
     const text = messages[key];
-    if (text) node.textContent = text;
+    if (typeof text === "string" && text.length) node.textContent = text;
   });
 }
 
@@ -28,13 +28,13 @@ export default function Lab() {
   const [locale, setLocale] = useState<Locale>("en-US");
   const msg = catalogs[locale];
 
+  useLayoutEffect(() => {
+    syncPageLocale(locale);
+  }, [locale]);
+
   const choose = useCallback((next: Locale) => {
     setLocale(next);
-    syncPageLocale(next);
   }, []);
-
-  const enActive = locale === "en-US";
-  const esActive = locale === "es-ES";
 
   return (
     <section
@@ -66,27 +66,27 @@ export default function Lab() {
           margin-top: 20px;
           border-radius: 999px;
           overflow: hidden;
-          border: 1px solid var(--sage);
         }
         .lab-spanish .lab-lang button {
           font-family: var(--sans);
           font-size: 14px;
           font-weight: 500;
           padding: 10px 20px;
-          border: none;
           cursor: pointer;
+          border: 1px solid var(--sage);
           background: transparent;
           color: var(--mist, #f2efe6);
-          transition: background 0.15s ease, color 0.15s ease;
+          transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
         }
         .lab-spanish .lab-lang button[aria-pressed="true"] {
           background: var(--sage);
           color: #14201a;
+          border-color: var(--sage);
         }
         .lab-spanish .lab-lang button[aria-pressed="false"] {
           background: transparent;
           color: var(--mist, #f2efe6);
-          box-shadow: inset 0 0 0 1px var(--sage);
+          border-color: var(--sage);
         }
         @media (prefers-reduced-motion: reduce) {
           .lab-spanish .lab-lang button {
@@ -103,7 +103,7 @@ export default function Lab() {
         <button
           type="button"
           data-locale="en-US"
-          aria-pressed={enActive}
+          aria-pressed={locale === "en-US" ? "true" : "false"}
           onClick={() => choose("en-US")}
         >
           English
@@ -111,7 +111,7 @@ export default function Lab() {
         <button
           type="button"
           data-locale="es-ES"
-          aria-pressed={esActive}
+          aria-pressed={locale === "es-ES" ? "true" : "false"}
           onClick={() => choose("es-ES")}
         >
           Español

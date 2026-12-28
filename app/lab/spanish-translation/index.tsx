@@ -1,111 +1,118 @@
 "use client";
 
-import { useCallback, useState } from "react";
-import enUS from "../../../messages/en-US.json";
-import esES from "../../../messages/es-ES.json";
+import { useCallback, useLayoutEffect, useState } from "react";
+import en from "../../../messages/en-US.json";
+import es from "../../../messages/es-ES.json";
 
 type Locale = "en-US" | "es-ES";
-type Catalog = Record<string, string>;
 
-const catalogs: Record<Locale, Catalog> = { "en-US": enUS, "es-ES": esES };
+const catalogs: Record<Locale, Record<string, string>> = {
+  "en-US": en as Record<string, string>,
+  "es-ES": es as Record<string, string>,
+};
 
-function broadcastLocale(locale: Locale) {
-  const bag = catalogs[locale];
+function syncPageLocale(locale: Locale) {
   document.documentElement.lang = locale;
+  const messages = catalogs[locale];
   document.querySelectorAll("[data-i18n]").forEach((node) => {
     const key = node.getAttribute("data-i18n");
-    if (key && typeof bag[key] === "string") node.textContent = bag[key];
+    if (!key) return;
+    const text = messages[key];
+    if (typeof text === "string" && text.length) node.textContent = text;
   });
 }
 
-export default function LabSpanishTranslation() {
-  const [active, setActive] = useState<Locale>("en-US");
-  const strings = catalogs[active];
-  const titleId = "lab-spanish-translation-heading";
+const HEADING_ID = "lab-spanish-translation-heading";
 
-  const select = useCallback((locale: Locale) => {
-    setActive(locale);
-    broadcastLocale(locale);
+export default function Lab() {
+  const [locale, setLocale] = useState<Locale>("en-US");
+  const msg = catalogs[locale];
+
+  useLayoutEffect(() => {
+    syncPageLocale(locale);
+  }, [locale]);
+
+  const choose = useCallback((next: Locale) => {
+    setLocale(next);
   }, []);
 
   return (
     <section
       data-lab="spanish-translation"
-      aria-labelledby={titleId}
-      className="lab-spanish-translation"
+      aria-labelledby={HEADING_ID}
+      className="lab-spanish"
     >
       <style>{`
-        .lab-spanish-translation {
+        .lab-spanish {
           width: min(720px, 100%);
           margin: 8px auto 56px;
           color: var(--mist, #f2efe6);
         }
-        .lab-spanish-translation h2 {
+        .lab-spanish h2 {
           font-family: var(--serif);
           font-weight: 400;
           font-size: 30px;
           line-height: 1.25;
           margin: 0 0 16px;
+          color: var(--mist, #f2efe6);
         }
-        .lab-spanish-translation p {
+        .lab-spanish p {
           margin: 0 0 14px;
           line-height: 1.55;
+          color: #e8eee9;
         }
-        .lab-lang-group {
+        .lab-spanish .lab-lang {
           display: inline-flex;
-          gap: 0;
           margin-top: 20px;
           border-radius: 999px;
           overflow: hidden;
         }
-        .lab-lang-group button {
+        .lab-spanish .lab-lang button {
           font-family: var(--sans);
           font-size: 14px;
-          line-height: 1;
-          padding: 10px 18px;
+          font-weight: 500;
+          padding: 10px 20px;
           cursor: pointer;
           border: 1px solid var(--sage);
           background: transparent;
-          color: var(--mist, #e8eee9);
-          transition: background-color 0.15s ease, color 0.15s ease;
+          color: var(--mist, #f2efe6);
+          transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
         }
-        .lab-lang-group button:first-child {
-          border-radius: 999px 0 0 999px;
-        }
-        .lab-lang-group button:last-child {
-          border-radius: 0 999px 999px 0;
-          margin-left: -1px;
-        }
-        .lab-lang-group button[aria-pressed="true"] {
+        .lab-spanish .lab-lang button[aria-pressed="true"] {
           background: var(--sage);
           color: #14201a;
+          border-color: var(--sage);
         }
-        .lab-lang-group button[aria-pressed="false"]:hover {
-          background: rgba(176, 203, 188, 0.12);
+        .lab-spanish .lab-lang button[aria-pressed="false"] {
+          background: transparent;
+          color: var(--mist, #f2efe6);
+          border-color: var(--sage);
         }
         @media (prefers-reduced-motion: reduce) {
-          .lab-lang-group button { transition: none; }
+          .lab-spanish .lab-lang button {
+            transition: none;
+          }
         }
       `}</style>
-      <h2 id={titleId} data-i18n="lab.spanish-translation.heading">
-        {strings["lab.spanish-translation.heading"]}
+      <h2 id={HEADING_ID} data-i18n="lab.spanish-translation.heading">
+        {msg["lab.spanish-translation.heading"]}
       </h2>
-      <p data-i18n="lab.spanish-translation.p1">{strings["lab.spanish-translation.p1"]}</p>
-      <p data-i18n="lab.spanish-translation.p2">{strings["lab.spanish-translation.p2"]}</p>
-      <div className="lab-lang-group" role="group" aria-label="Language">
+      <p data-i18n="lab.spanish-translation.p1">{msg["lab.spanish-translation.p1"]}</p>
+      <p data-i18n="lab.spanish-translation.p2">{msg["lab.spanish-translation.p2"]}</p>
+      <div className="lab-lang" role="group" aria-label="Language">
         <button
           type="button"
           data-locale="en-US"
-          aria-pressed={active === "en-US" ? "true" : "false"}
-          onClick={() => select("en-US")}
+          aria-pressed={locale === "en-US" ? "true" : "false"}
+          onClick={() => choose("en-US")}
         >
           English
         </button>
         <button
           type="button"
           data-locale="es-ES"
-          aria-pressed={active === "es-ES" ? "true" : "false"}
-          onClick={() => select("es-ES")}
+          aria-pressed={locale === "es-ES" ? "true" : "false"}
+          onClick={() => choose("es-ES")}
         >
           Español
         </button>

@@ -3,11 +3,22 @@
 import { useEffect, useId, useState } from "react";
 
 const KEY = "ab-theme";
+const MARK_DARK = "/showcase/ab-mark.svg";
+const MARK_LIGHT =
+  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 35'%3E%3Cpath fill='%232F5A46' d='M6 32L24 3l18 29H6z'/%3E%3Cpath fill='%2314201A' d='M20 32h10L35 8l-2-2-13 26z'/%3E%3C/svg%3E";
+
+function setMarks(light: boolean) {
+  document.querySelectorAll<HTMLImageElement>(".brand-mark, .footer-mark-img").forEach((img) => {
+    if (!img.dataset.abDefault) img.dataset.abDefault = img.getAttribute("src") || MARK_DARK;
+    img.src = light ? MARK_LIGHT : img.dataset.abDefault;
+  });
+}
 
 function syncTheme(light: boolean) {
   const r = document.documentElement;
   if (light) r.dataset.theme = "light";
   else delete r.dataset.theme;
+  setMarks(light);
   try {
     localStorage.setItem(KEY, light ? "light" : "dark");
   } catch {
@@ -61,7 +72,7 @@ export default function DarkModeToggle() {
         html[data-theme=light] body{color:#14201A}
         html[data-theme=light] body::before{background:linear-gradient(180deg,#E8EEE9 0%,#dce5df 100%)}
         html[data-theme=light] .demo-title,html[data-theme=light] .brand{color:#14201A}
-        html[data-theme=light] .nav-list a,html[data-theme=light] .label,html[data-theme=light] .site-footer{color:#2F5A46}
+        html[data-theme=light] .nav-list a,html[data-theme=light] .label,html[data-theme=light] .site-footer{color:#2F5A46;opacity:1}
         html[data-theme=light] .nav-list a:hover,html[data-theme=light] .nav-list a:focus-visible{color:#14201A}
         html[data-theme=light] .site-disclaimer{color:#2F5A46;opacity:1}
         html[data-theme=light] .skip-link:focus{background:#E8EEE9;color:#14201A}
@@ -70,7 +81,6 @@ export default function DarkModeToggle() {
         html[data-theme=light] .lab-card{border-color:rgba(47,90,70,.28);background:rgba(255,255,255,.55)}
         html[data-theme=light] .lab-toggle{background:#2F5A46;color:#E8EEE9}
         html[data-theme=light] .lab-toggle:focus-visible{outline-color:#2F5A46}
-        html[data-theme=light] .brand-mark,html[data-theme=light] .footer-mark-img{filter:brightness(0) saturate(100%) invert(22%) sepia(18%) saturate(900%) hue-rotate(100deg)}
         @media (max-width:640px){html[data-theme=light] .site-header.is-scrolled{background:rgba(232,238,233,.97)}}
       `}</style>
     </section>

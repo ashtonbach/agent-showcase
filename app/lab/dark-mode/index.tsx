@@ -1,135 +1,88 @@
 "use client";
-import { useCallback, useEffect, useReducer } from "react";
 
-const STORE = "ab-theme";
-type Mode = "forest" | "mist";
+import { useEffect, useId, useState } from "react";
 
-type State = { mode: Mode };
-type Action = { type: "set"; mode: Mode };
+const KEY = "ab-theme";
+const MARK_DARK = "/showcase/ab-mark.svg";
+const MARK_LIGHT =
+  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 35'%3E%3Cpath fill='%232F5A46' d='M6 32L24 3l18 29H6z'/%3E%3Cpath fill='%2314201A' d='M20 32h10L35 8l-2-2-13 26z'/%3E%3C/svg%3E";
 
-function reducer(_: State, action: Action): State {
-  return action.type === "set" ? { mode: action.mode } : _;
-}
-
-const sheet = [
-  "html[data-theme=light]{background:#E8EEE9}",
-  "html[data-theme=light] body{color:#14201A}",
-  "html[data-theme=light] body::before{background:#E8EEE9}",
-  "html[data-theme=light] .demo-title{color:#14201A}",
-  "html[data-theme=light] .brand{color:#14201A}",
-  "html[data-theme=light] .nav-list a{color:#2F5A46}",
-  "html[data-theme=light] .nav-list a:hover,html[data-theme=light] .nav-list a:focus-visible{color:#14201A}",
-  "html[data-theme=light] .nav-list a::after{background:#2F5A46}",
-  "html[data-theme=light] .site-footer,html[data-theme=light] .site-disclaimer{color:#2F5A46;opacity:1}",
-  "html[data-theme=light] .skip-link{background:#E8EEE9;color:#14201A}",
-  "html[data-theme=light] .site-header.is-scrolled{background:rgba(232,238,233,.97)}",
-  '[data-lab="dark-mode"]{width:min(720px,100%);margin:8px auto 56px;color:var(--mist,#E8EEE9)}',
-  '[data-lab="dark-mode"] h2{font-family:var(--serif);font-weight:400;font-size:30px;margin:0 0 18px}',
-  '[data-lab="dark-mode"] .lab-panel{border:1px solid rgba(176,203,188,.28);border-radius:16px;padding:24px}',
-  '[data-lab="dark-mode"] .lab-body{margin:0 0 18px;line-height:1.55}',
-  '[data-lab="dark-mode"] .lab-phase{border:0;border-radius:999px;padding:12px 24px;font:500 15px/1 var(--sans);cursor:pointer;background:var(--sage,#B0CBBC);color:#121A16}',
-  "html[data-theme=light] [data-lab=dark-mode]{color:#14201A}",
-  "html[data-theme=light] [data-lab=dark-mode] .lab-phase{background:#2F5A46;color:#E8EEE9}",
-  '[data-lab="dark-mode"] .lab-phase:focus-visible{outline:2px solid var(--sage);outline-offset:3px}',
-  "html[data-theme=light] [data-lab=dark-mode] .lab-phase:focus-visible{outline-color:#2F5A46}",
-  "@media(prefers-reduced-motion:reduce){[data-lab=dark-mode] .lab-phase{transition:none}}",
-].join("");
-
-const originals = new WeakMap<HTMLImageElement, string>();
-const tinted = new WeakMap<HTMLImageElement, string>();
-
-function rasterizeMark(node: HTMLImageElement): string | null {
-  const w = node.naturalWidth;
-  const h = node.naturalHeight;
-  if (!w || !h) return null;
-  const pad = document.createElement("canvas");
-  pad.width = w;
-  pad.height = h;
-  const ctx = pad.getContext("2d");
-  if (!ctx) return null;
-  ctx.drawImage(node, 0, 0, w, h);
-  const pixels = ctx.getImageData(0, 0, w, h);
-  const d = pixels.data;
-  for (let i = 0; i < d.length; i += 4) {
-    if (d[i + 3] < 24) continue;
-    const lum = 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
-    if (lum > 145) {
-      d[i] = 47;
-      d[i + 1] = 90;
-      d[i + 2] = 70;
-    } else if (lum > 70) {
-      d[i] = 20;
-      d[i + 1] = 32;
-      d[i + 2] = 26;
-    }
-  }
-  ctx.putImageData(pixels, 0, 0);
-  return pad.toDataURL("image/png");
-}
-
-function refreshMarks(mist: boolean) {
-  document.querySelectorAll<HTMLImageElement>(".brand-mark, .footer-mark-img").forEach((node) => {
-    if (!originals.has(node)) originals.set(node, node.getAttribute("src") || node.src);
-    if (!mist) {
-      node.src = originals.get(node)!;
-      return;
-    }
-    let url = tinted.get(node);
-    if (!url) {
-      url = rasterizeMark(node);
-      if (url) tinted.set(node, url);
-    }
-    if (url) node.src = url;
+function setMarks(light: boolean) {
+  document.querySelectorAll<HTMLImageElement>(".brand-mark, .footer-mark-img").forEach((img) => {
+    if (!img.dataset.abDefault) img.dataset.abDefault = img.getAttribute("src") || MARK_DARK;
+    img.src = light ? MARK_LIGHT : img.dataset.abDefault;
   });
 }
 
-function commitMode(mode: Mode) {
-  const root = document.documentElement;
-  if (mode === "mist") root.dataset.theme = "light";
-  else delete root.dataset.theme;
-  refreshMarks(mode === "mist");
+function syncTheme(light: boolean) {
+  const r = document.documentElement;
+  if (light) r.dataset.theme = "light";
+  else delete r.dataset.theme;
+  setMarks(light);
   try {
-    localStorage.setItem(STORE, mode === "mist" ? "light" : "dark");
+    localStorage.setItem(KEY, light ? "light" : "dark");
   } catch {
-    /* storage blocked */
+    /* ignore */
   }
 }
 
-export default function Lab() {
-  const [{ mode }, dispatch] = useReducer(reducer, { mode: "forest" });
-  const dark = mode === "forest";
+export default function DarkModeToggle() {
+  const titleId = useId();
+  const [dark, setDark] = useState(true);
 
   useEffect(() => {
-    let picked: Mode = "forest";
+    let light = false;
     try {
-      picked = localStorage.getItem(STORE) === "light" ? "mist" : "forest";
+      light = localStorage.getItem(KEY) === "light";
     } catch {
-      picked = "forest";
+      /* ignore */
     }
-    dispatch({ type: "set", mode: picked });
-    commitMode(picked);
+    setDark(!light);
+    syncTheme(light);
   }, []);
 
-  const flip = useCallback(() => {
-    const nxt: Mode = mode === "forest" ? "mist" : "forest";
-    commitMode(nxt);
-    dispatch({ type: "set", mode: nxt });
-  }, [mode]);
-
-  const label = dark ? "Switch to light theme" : "Switch to dark theme";
+  const onToggle = () => {
+    const nextDark = !dark;
+    setDark(nextDark);
+    syncTheme(!nextDark);
+  };
 
   return (
-    <section data-lab="dark-mode" aria-labelledby="dm-heading">
-      <style>{sheet}</style>
-      <h2 id="dm-heading">Dark mode toggle</h2>
-      <div className="lab-panel">
-        <p className="lab-body">
-          Pick Forest Mist (dark page chrome) or a light Mist palette. The site remembers your choice across reloads.
+    <section data-lab="dark-mode" aria-labelledby={titleId} className="lab-root">
+      <h2 id={titleId} className="lab-h2">
+        Theme control
+      </h2>
+      <div className="lab-card">
+        <p className="lab-copy">
+          Flip the whole AshtonBach shell between Forest (dark) and Mist (light). The setting is stored in your browser.
         </p>
-        <button type="button" className="lab-phase" aria-pressed={dark} onClick={flip}>
-          {label}
+        <button type="button" className="lab-toggle" aria-pressed={dark} onClick={onToggle}>
+          {dark ? "Switch to light theme" : "Switch to dark theme"}
         </button>
       </div>
+      <style>{`
+        .lab-root{width:min(720px,100%);margin:8px auto 56px;color:var(--mist)}
+        .lab-h2{font-family:var(--serif);font-weight:400;font-size:30px;line-height:1.2;margin:0 0 16px}
+        .lab-card{border:1px solid rgba(176,203,188,.28);border-radius:16px;padding:24px;background:rgba(18,26,22,.35)}
+        .lab-copy{margin:0 0 20px;line-height:1.55;max-width:52ch}
+        .lab-toggle{border:0;border-radius:999px;padding:12px 22px;font-family:var(--sans);font-size:15px;font-weight:500;cursor:pointer;background:var(--sage);color:#14201A;line-height:1.2}
+        .lab-toggle:focus-visible{outline:2px solid var(--sage);outline-offset:3px}
+        @media (prefers-reduced-motion:reduce){.lab-toggle{transition:none}}
+        html[data-theme=light]{background:#E8EEE9}
+        html[data-theme=light] body{color:#14201A}
+        html[data-theme=light] body::before{background:linear-gradient(180deg,#E8EEE9 0%,#dce5df 100%)}
+        html[data-theme=light] .demo-title,html[data-theme=light] .brand{color:#14201A}
+        html[data-theme=light] .nav-list a,html[data-theme=light] .label,html[data-theme=light] .site-footer{color:#2F5A46;opacity:1}
+        html[data-theme=light] .nav-list a:hover,html[data-theme=light] .nav-list a:focus-visible{color:#14201A}
+        html[data-theme=light] .site-disclaimer{color:#2F5A46;opacity:1}
+        html[data-theme=light] .skip-link:focus{background:#E8EEE9;color:#14201A}
+        html[data-theme=light] main.page [data-lab]{border-top-color:rgba(47,90,70,.22)}
+        html[data-theme=light] [data-lab=dark-mode]{color:#14201A}
+        html[data-theme=light] .lab-card{border-color:rgba(47,90,70,.28);background:rgba(255,255,255,.55)}
+        html[data-theme=light] .lab-toggle{background:#2F5A46;color:#E8EEE9}
+        html[data-theme=light] .lab-toggle:focus-visible{outline-color:#2F5A46}
+        @media (max-width:640px){html[data-theme=light] .site-header.is-scrolled{background:rgba(232,238,233,.97)}}
+      `}</style>
     </section>
   );
 }
